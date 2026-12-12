@@ -79,6 +79,8 @@ dns-caching-forwarder/
 │   ├── test_selector.py      # Upstream selector unit tests
 │   ├── test_testserver.py    # Test server unit tests
 │   └── benchmark_s5.py       # Multi-threaded concurrency benchmark
+├── scripts/
+│   └── make_charts.py        # Graphs for S4 and S5, made from the CSV files
 ├── experiments/
 │   ├── common.py             # Shared helpers (start servers/forwarder, queries, statistics)
 │   ├── s1_normal.py          # S1: cache on vs off (B1, B2, full forwarder)
@@ -108,11 +110,11 @@ python3 -m venv .venv
 source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
 
 # Install dependencies and run tests
-pip install dnslib pytest
+pip install -r requirements.txt
 pytest tests/
 ```
 
-On Windows, use `python` instead of `python3` in every command below. Graphs additionally need `pip install matplotlib`.
+On Windows, use `python` instead of `python3` in every command below. `requirements.txt` lists `dnslib`, `pytest`, `matplotlib` and `pandas` (the last two are only needed for the graphs).
 
 ### 2. Start the Servers
 
@@ -220,15 +222,15 @@ python3 testserver/ctl.py 6301 status                          # show state, del
 
 ## Experiments
 
-The experiment scripts start their own test servers and forwarder on ports **5400** (forwarder), **5401** (primary) and **5402** (backup), so they do not clash with the manual setup above. In S1 to S3 every run starts with a cold cache (the forwarder is restarted for each run). Results are written as CSV files to `results/`. The plan asks for at least 10 runs per test.
+The experiment scripts start their own test servers and forwarder on ports **5400** (forwarder), **5401** (primary) and **5402** (backup), so they do not clash with the manual setup above. In S1 to S3 every run starts with a cold cache (the forwarder is restarted for each run). Results are written as CSV files to `results/`. The plan asks for at least 10 runs per test; S4 and S5 were run 5 times (the script default).
 
 | Test | What it measures | Command | Results folder |
 |---|---|---|---|
 | **S1** | Normal operation: direct upstream (B1), forwarder without cache (B2) and full forwarder, with and without upstream delay | `python3 experiments/s1_normal.py --out results/s1_delay0`<br>`python3 experiments/s1_normal.py --upstream-delay 20 --out results/s1_delay20` | `results/s1_delay0`, `results/s1_delay20` |
 | **S2** | Upstream delay (0, 50, 100, 200 ms), packet loss (0, 5, 10 % at 50 ms) and TTL (5, 30, 300 s) | `python3 experiments/s2_conditions.py --part delay --runs 10`<br>`python3 experiments/s2_conditions.py --part loss --runs 10`<br>`python3 experiments/s2_conditions.py --part ttl --runs 10` | `results/s2_conditions` |
 | **S3** | A record changes upstream while its TTL is still running | `python3 experiments/s3_record_change.py --runs 10` | `results/s3_record_change` |
-| **S4** | Primary failure and recovery: detection, failover and recovery times, failed queries | `python3 experiments/s4_failover.py --runs 10` | `results/s4_failover` |
-| **S5** | 1, 5, 10 and 20 concurrent clients, with zero dropped or mismatched replies | `python3 experiments/s5_concurrency.py --runs 10` | `results/s5_concurrency` |
+| **S4** | Primary failure and recovery: detection, failover and recovery times, failed queries | `python3 experiments/s4_failover.py --runs 5` | `results/s4_failover` |
+| **S5** | 1, 5, 10 and 20 concurrent clients, with zero dropped or mismatched replies | `python3 experiments/s5_concurrency.py --runs 5` | `results/s5_concurrency` |
 
 `s2_conditions.py` also takes `--ttl-duration` (seconds per TTL run, default 40), and every script takes `--out` and `--runs`. Add `--wait-for-capture` to S1, S2 or S3 to pause before the run so a Wireshark capture can be started first.
 
@@ -239,7 +241,11 @@ pip install matplotlib
 python3 experiments/make_graphs.py
 ```
 
-This writes three charts to `results/graphs/` from the CSV files, with error bars showing the spread over the runs: `s1_mean_response_time.png`, `s2_miss_time_vs_delay.png` and `s2_hit_ratio_vs_ttl.png`.
+```bash
+python3 scripts/make_charts.py     # S4 and S5 charts (needs pandas)
+```
+
+`scripts/make_charts.py` writes `s5_concurrency_latency.png` and `s4_failover_timeline.png` to `results/graphs/`. The command above writes three charts to `results/graphs/` from the CSV files, with error bars showing the spread over the runs: `s1_mean_response_time.png`, `s2_miss_time_vs_delay.png` and `s2_hit_ratio_vs_ttl.png`.
 
 ### Delay and packet loss
 

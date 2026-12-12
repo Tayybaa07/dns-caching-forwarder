@@ -1,0 +1,4 @@
+dnslib>=0.9.23
+pytest>=7.0
+matplotlib>=3.7
+pandas>=2.0

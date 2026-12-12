@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate experimental charts for the DNS caching forwarder project.
 
-- charts/s5_concurrency_latency.png: grouped bar chart of Mean and p95 latency per concurrency level.
-- charts/s4_failover_timeline.png: timeline of query latency over time with phase shading.
+- results/graphs/s5_concurrency_latency.png: grouped bar chart of Mean and p95 latency per concurrency level.
+- results/graphs/s4_failover_timeline.png: timeline of query latency over time with phase shading.
 """
 
 import pandas as pd
@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import os
 
 # Ensure output directory exists
-os.makedirs("charts", exist_ok=True)
+os.makedirs("results/graphs", exist_ok=True)
 
 # ---------- S5 Concurrency Latency Chart ----------
 s5_path = "results/s5_concurrency/s5_summary.csv"
@@ -31,9 +31,9 @@ bar_width = 0.35
 indices = range(len(concurrency))
 ax.bar([i - bar_width/2 for i in indices], mean_vals, width=bar_width, label="Mean Latency (ms)", color="#4c72b0")
 ax.bar([i + bar_width/2 for i in indices], p95_vals, width=bar_width, label="p95 Latency (ms)", color="#55a868")
-ax.set_xlabel("Concurrency Level (workers)")
+ax.set_xlabel("Concurrent clients (forwarder uses 4 worker threads)")
 ax.set_ylabel("Latency (ms)")
-ax.set_title("S5 Concurrency Benchmark – Latency per Worker Count")
+ax.set_title("S5 Concurrency Benchmark – Latency per Concurrent Client Count")
 # Add numeric labels above each bar
 for i, val in enumerate(mean_vals):
     ax.text(i - bar_width/2, val + 0.5, f"{val:.2f}", ha='center', va='bottom', fontsize=8)
@@ -47,7 +47,7 @@ ax.legend()
 ax.text(0.5, 0.95, "0.0% Packet Drop Rate Across All Levels", transform=ax.transAxes,
         ha="center", fontsize=9, color="gray")
 plt.tight_layout()
-plt.savefig("charts/s5_concurrency_latency.png")
+plt.savefig("results/graphs/s5_concurrency_latency.png")
 plt.close(fig)
 
 # ---------- S4 Failover Timeline Chart ----------
@@ -91,7 +91,7 @@ handles, labels = ax.get_legend_handles_labels()
 by_label = dict(zip(labels, handles))
 ax.legend(by_label.values(), by_label.keys(), loc='upper right')
 plt.tight_layout()
-plt.savefig('charts/s4_failover_timeline.png')
+plt.savefig('results/graphs/s4_failover_timeline.png')
 plt.close(fig)
 
 print('Charts generated successfully.')
